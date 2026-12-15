@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Perception &amp; Autonomous Navigation</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>Advanced Perception &amp; Autonomous Drone / Mobile Robot Navigation</h1>
+  <div class="hdr-right">
+    <span id="ws-chip" class="chip bad">WS: connecting</span>
+    <span id="src-chip" class="chip">SOURCE: –</span>
+    <button id="settings-btn" class="btn">⚙ Settings</button>
+  </div>
+</header>
+
+<div id="failsafe" class="failsafe hidden"></div>
+
+<section id="settings" class="settings hidden">
+  <div class="grp">
+    <label>Video source</label>
+    <select id="src-kind">
+      <option value="demo">Demo (synthetic)</option>
+      <option value="phone">Phone browser (/phone)</option>
+      <option value="url">IP camera URL (RTSP / MJPEG)</option>
+    </select>
+    <input id="src-url" placeholder="http://192.168.x.x:8080/video  or  rtsp://…" class="hidden">
+    <button id="src-apply" class="btn">Apply</button>
+  </div>
+  <div class="grp">
+    <label>Safety distance <b id="v-safety"></b> m</label>
+    <input id="c-safety" type="range" min="0.3" max="3" step="0.1">
+    <label>Warning distance <b id="v-warn"></b> m</label>
+    <input id="c-warn" type="range" min="0.5" max="6" step="0.1">
+    <label>Detection confidence <b id="v-conf"></b></label>
+    <input id="c-conf" type="range" min="0.1" max="0.9" step="0.05">
+  </div>
+  <div class="grp">
+    <label>Goal X (m, +right)</label><input id="c-gx" type="number" step="0.5">
+    <label>Goal Z (m, forward)</label><input id="c-gz" type="number" step="0.5">
+    <label>Camera height (m)</label><input id="c-camh" type="number" step="0.05" min="0.1">
+    <label>Horizontal FOV (°)</label><input id="c-hfov" type="number" step="1" min="30" max="120">
+  </div>
+  <div class="grp">
+    <label>Depth calibration</label>
+    <span class="hint">Aim the centre of the image at a flat object at a known distance, then:</span>
+    <input id="cal-dist" type="number" step="0.1" min="0.3" value="2.0"> m
+    <button id="cal-btn" class="btn">Calibrate depth scale</button>
+    <span id="cal-out" class="hint"></span>
+    <span class="hint">Current scale: <b id="v-scale">1.00</b></span>
+  </div>
+</section>
+
+<main class="grid">
+  <article class="panel">
+    <h2>Live mobile camera feed</h2>
+    <div class="media"><img id="feed" alt="annotated feed"><div class="placeholder" id="feed-ph">Waiting for video…</div></div>
+  </article>
+
+  <article class="panel">
+    <h2>Monocular depth estimation</h2>
+    <div class="media"><img id="depth" alt="depth heatmap"></div>
+  </article>
+
+  <article class="panel">
+    <h2>Navigation decision engine &amp; status</h2>
+    <div class="zones">
+      <div class="zone" id="z-LEFT"><span>LEFT</span><b>–</b><small></small></div>
+      <div class="zone" id="z-CENTER"><span>CENTER</span><b>–</b><small></small></div>
+      <div class="zone" id="z-RIGHT"><span>RIGHT</span><b>–</b><small></small></div>
+    </div>
+    <div id="nav-banner" class="banner">NAV PATH: –</div>
+    <div class="kpis">
+      <div><span>Speed</span><b id="k-speed">–</b></div>
+      <div><span>Collision risk</span><b id="k-risk">–</b></div>
+      <div><span>Yaw</span><b id="k-yaw">–</b></div>
+    </div>
+    <p id="nav-msg" class="hint"></p>
+  </article>
+
+  <article class="panel">
+    <h2>2D collision-risk heatmap &amp; bird's-eye view</h2>
+    <canvas id="bev"></canvas>
+  </article>
+
+  <article class="panel">
+    <h2>3D scene reconstruction (point cloud)
+      <button id="color-mode" class="btn tiny">colour: RGB</button></h2>
+    <div id="three"></div>
+  </article>
+
+  <article class="panel">
+    <h2>Object metric telemetry &amp; system performance</h2>
+    <table id="obs">
+      <thead><tr><th>Obstacle</th><th>Width</th><th>Height</th><th>Dist</th><th>Bearing / zone</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint">* box touches the frame edge → size is a lower bound.</p>
+    <div id="perf" class="perf"></div>
+  </article>
+</main>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

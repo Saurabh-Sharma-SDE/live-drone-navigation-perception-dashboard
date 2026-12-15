@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone camera → Nav dashboard</title>
+<style>
+  body { margin: 0; background: #0b1220; color: #dbe5f5; font: 15px system-ui, sans-serif; text-align: center; padding: 12px; }
+  video { width: 100%; max-width: 480px; border-radius: 10px; background: #000; }
+  button, select { font-size: 16px; padding: 10px 18px; margin: 6px; border-radius: 8px; border: 1px solid #22304a; background: #1b2a47; color: #fff; }
+  button.go { background: #1f7a45; } button.stop { background: #8a2230; }
+  #status { margin: 8px; min-height: 22px; } .bad { color: #ff6b6b; } .ok { color: #38d27a; }
+</style>
+</head>
+<body>
+<h3>Phone camera → dashboard</h3>
+<video id="v" playsinline muted autoplay></video>
+<div id="status">Ready.</div>
+<div>
+  <select id="fps"><option>5</option><option selected>10</option><option>15</option></select> FPS
+  <button id="toggle" class="go">Start streaming</button>
+</div>
+<p style="font-size:12px;color:#8a9bb8">Hold the phone upright, lens facing forward, level with the floor.<br>
+Resolution 640×480 · JPEG over WebSocket · frames are dropped if the network is slow.</p>
+<canvas id="c" width="640" height="480" hidden></canvas>
+<script>
+const $ = (id) => document.getElementById(id);
+let stream, ws, timer, wake;
+
+function status(t, cls) { $('status').textContent = t; $('status').className = cls || ''; }
+
+async function start() {
+  if (!window.isSecureContext) {
+    status('Camera needs HTTPS. Start the server with: python run.py --https', 'bad'); return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  } catch (e) { status('Camera error: ' + e.message, 'bad'); return; }
+  $('v').srcObject = stream;
+  try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
+
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/phone`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { status('Streaming…', 'ok'); loop(); };
+  ws.onclose = () => { status('Disconnected', 'bad'); stop(false); };
+  ws.onerror = () => status('WebSocket error', 'bad');
+  $('toggle').textContent = 'Stop'; $('toggle').className = 'stop';
+}
+
+function loop() {
+  const c = $('c'), g = c.getContext('2d'), v = $('v');
+  const period = 1000 / parseInt($('fps').value, 10);
+  timer = setInterval(() => {
+    if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 200000 || !v.videoWidth) return;   // drop frame on backlog
+    c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth);
+    g.drawImage(v, 0, 0, c.width, c.height);
+    c.toBlob((b) => b && ws.readyState === 1 && b.arrayBuffer().then((buf) => ws.send(buf)), 'image/jpeg', 0.6);
+  }, period);
+}
+
+function stop(closeWs = true) {
+  clearInterval(timer);
+  stream?.getTracks().forEach((t) => t.stop());
+  if (closeWs) ws?.close();
+  wake?.release?.();
+  $('toggle').textContent = 'Start streaming'; $('toggle').className = 'go';
+}
+
+$('toggle').onclick = () => ($('toggle').textContent === 'Stop' ? (stop(), status('Stopped')) : start());
+$('fps').onchange = () => { if ($('toggle').textContent === 'Stop') { clearInterval(timer); loop(); } };
+if (!window.isSecureContext) status('Camera needs HTTPS. Start the server with: python run.py --https', 'bad');
+</script>
+</body>
+</html>
