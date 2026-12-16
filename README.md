@@ -1,4 +1,4 @@
-# drone-nav-web-ai
+# drone-nav-web-ai #Readme
 
 Web-based real-time **obstacle detection, dimension estimation & autonomous navigation** — a phone camera streams into a Python backend, and a browser dashboard shows the annotated feed, metric depth heatmap, per-obstacle distance / width / height, a bird's-eye collision-risk map, a 3D point-cloud scene with the planned path, and a LEFT / CENTER / RIGHT navigation decision.
 
