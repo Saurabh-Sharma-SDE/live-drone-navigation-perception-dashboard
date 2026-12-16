@@ -1,0 +1,17 @@
+# --- core (needed to run the dashboard, demo source and fallbacks) ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+websockets>=12.0
+pydantic>=2.6
+numpy>=1.26
+opencv-python>=4.9
+pyyaml>=6.0
+
+# --- AI models (strongly recommended; the system degrades to demo-grade fallbacks without them) ---
+torch>=2.2
+ultralytics>=8.2        # YOLO detector + training
+transformers>=4.45      # Depth Anything V2 metric depth
+
+# --- tests ---
+pytest>=8.0
+httpx>=0.27

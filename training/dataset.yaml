@@ -1,0 +1,16 @@
+# YOLO dataset definition. Edit `names` to match the classes you label.
+# Paths are relative to `path`. Produced by:  python training/prepare_data.py split
+path: ../data/processed
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: box
+  1: chair
+  2: table
+  3: person
+  4: door
+  5: pillar
+  6: bag
+  7: plant
