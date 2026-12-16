@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Phone camera &rarr; Drone Nav</title>
+<style>
+  :root{--bg:#0b1220;--panel:#111a2c;--line:#22304a;--text:#dbe6f7;--mute:#8497b5;--green:#38d27a;--red:#f0504b}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif;padding:14px;max-width:560px;margin-inline:auto}
+  h1{font-size:17px;margin:0 0 10px}video,canvas{width:100%;border-radius:10px;background:#000;display:block}
+  button{width:100%;margin-top:12px;padding:14px;font-size:16px;font-weight:700;border-radius:10px;border:0;background:#4c8dff;color:#fff}
+  button.stop{background:var(--red)}#st{margin-top:10px;color:var(--mute);font-size:13px;min-height:36px}
+  .row{display:flex;gap:10px}.row select{flex:1;margin-top:10px;padding:10px;background:#16233b;color:var(--text);border:1px solid var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<h1>&#128247; Phone camera &rarr; Navigation dashboard</h1>
+<video id="v" playsinline muted autoplay></video>
+<div class="row"><select id="fps"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option></select>
+<select id="cam"><option value="environment">Rear camera</option><option value="user">Front camera</option></select></div>
+<button id="go">Start streaming</button>
+<div id="st">Tap start, allow camera access. Keep the phone level; mount it at the height set in the dashboard (default 0.6&nbsp;m).</div>
+<canvas id="c" width="640" height="480" hidden></canvas>
+<script>
+const v=document.getElementById("v"),c=document.getElementById("c"),ctx=c.getContext("2d"),st=document.getElementById("st"),go=document.getElementById("go");
+let ws=null,stream=null,timer=null,sent=0,running=false,wake=null;
+function status(t){st.textContent=t}
+async function start(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status("Camera API unavailable. Open this page over HTTPS (start the server with --https) or http://localhost.");return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:document.getElementById("cam").value},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){status("Camera error: "+e.message);return}
+  v.srcObject=stream; try{wake=await navigator.wakeLock.request("screen")}catch(e){}
+  connect(); running=true; go.textContent="Stop streaming"; go.className="stop"; loop();
+}
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/ingest");
+  ws.binaryType="arraybuffer";
+  ws.onopen=()=>status("Streaming…");
+  ws.onclose=()=>{if(running){status("Connection lost - reconnecting…");setTimeout(connect,1000)}};
+}
+function loop(){
+  if(!running)return;
+  const fps=+document.getElementById("fps").value;
+  if(ws&&ws.readyState===1&&ws.bufferedAmount<600000&&v.videoWidth){
+    // centre-crop to 4:3 and downscale to 640x480
+    const vw=v.videoWidth,vh=v.videoHeight,t=4/3; let sw=vw,sh=vh;
+    if(vw/vh>t)sw=vh*t;else sh=vw/t;
+    ctx.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,640,480);
+    c.toBlob(b=>{if(b&&ws.readyState===1){b.arrayBuffer().then(buf=>{ws.send(buf);sent++;if(sent%20===0)status("Streaming… "+sent+" frames sent")})}},"image/jpeg",0.7);
+  }
+  timer=setTimeout(loop,1000/fps);
+}
+function stop(){running=false;clearTimeout(timer);if(ws)ws.close();if(stream)stream.getTracks().forEach(t=>t.stop());if(wake)wake.release().catch(()=>{});go.textContent="Start streaming";go.className="";status("Stopped. The dashboard will switch to HOLD / STOP.")}
+go.onclick=()=>running?stop():start();
+</script>
+</body>
+</html>

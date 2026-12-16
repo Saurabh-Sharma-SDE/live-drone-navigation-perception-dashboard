@@ -1,0 +1,15 @@
+# YOLO dataset definition. `prepare_data.py split` rewrites `path:` to an absolute path.
+path: ../data/processed   # rewritten to an absolute path by: prepare_data.py split
+train: images/train
+val: images/val
+test: images/test
+
+# Class names: edit to match your own labelled obstacles. The detector stays generic,
+# any class is treated as an obstacle by the navigation logic.
+names:
+  0: box
+  1: barrel
+  2: cabinet
+  3: crate
+  4: person
+  5: chair

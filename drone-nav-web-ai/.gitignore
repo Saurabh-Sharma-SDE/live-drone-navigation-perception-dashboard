@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+certs/
+runs/
+data/raw/*
+data/processed/*
+models/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!models/.gitkeep

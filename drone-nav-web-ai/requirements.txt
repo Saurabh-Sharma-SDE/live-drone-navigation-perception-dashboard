@@ -1,0 +1,13 @@
+# --- web / API -------------------------------------------------------------
+fastapi>=0.110
+uvicorn[standard]>=0.29      # pulls in websockets
+websockets>=12.0
+pydantic>=2.5
+# --- vision ----------------------------------------------------------------
+numpy>=1.24
+opencv-python>=4.8
+pillow>=10.0
+# --- AI models (optional: without them the app runs in demo/fallback mode) ---
+torch>=2.1                    # for NVIDIA GPU use the CUDA build from https://pytorch.org
+ultralytics>=8.1              # YOLO detector (FR-02) + training
+transformers>=4.40            # Depth-Anything-V2 metric depth (FR-03)

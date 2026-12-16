@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Perception &amp; Autonomous Drone / Mobile Robot Navigation</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">&#9650;</span> Advanced Perception &amp; Autonomous Drone and Mobile Robot Navigation</div>
+  <div class="top-right">
+    <span id="conn" class="pill pill-off">connecting&hellip;</span>
+    <button id="btnSettings" class="btn">&#9881; Settings</button>
+  </div>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main class="grid">
+  <!-- 1 -->
+  <section class="panel p-cam">
+    <h2>Live Mobile Camera Feed <small id="srcLabel"></small></h2>
+    <div class="media"><img id="imgFrame" alt="annotated camera feed"><div id="noFeed" class="nofeed">waiting for video&hellip;</div></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="panel p-depth">
+    <h2>Monocular Depth Heatmap <small id="depthLabel"></small></h2>
+    <div class="media"><img id="imgDepth" alt="metric depth heatmap">
+      <div class="legend"><span>0.3 m</span><i></i><span id="legMax">8 m</span></div></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="panel p-nav">
+    <h2>Navigation Decision Engine &amp; Status</h2>
+    <div class="zones">
+      <div class="zone" id="zl"><b>LEFT</b><span class="st">&ndash;</span><em class="ds">&ndash;</em></div>
+      <div class="zone" id="zc"><b>CENTER</b><span class="st">&ndash;</span><em class="ds">&ndash;</em></div>
+      <div class="zone" id="zr"><b>RIGHT</b><span class="st">&ndash;</span><em class="ds">&ndash;</em></div>
+    </div>
+    <div id="action" class="action act-hold">HOLD</div>
+    <div id="reason" class="reason">&nbsp;</div>
+    <div class="log"><label>Decision log</label><ul id="dlog"></ul></div>
+    <div class="kpis">
+      <div><label>Speed</label><b id="kSpeed">0.0 m/s</b></div>
+      <div><label>Collision Risk</label><b id="kRisk">&ndash;</b></div>
+      <div><label>Steer</label><b id="kSteer">0&deg;</b></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="panel p-radar">
+    <h2>3D Collision Risk Heatmap &amp; Bird's-Eye View</h2>
+    <div class="media sq"><canvas id="radar"></canvas></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="panel p-3d">
+    <h2>3D Scene Reconstruction (Point Cloud)
+      <span class="tools">
+        <select id="cloudMode" title="point colour">
+          <option value="rgb">RGB</option><option value="heat">Depth heat</option></select>
+        <button id="btnReset" class="btn sm">Reset view</button>
+      </span></h2>
+    <div class="media sq"><div id="view3d"></div><div id="view3dInfo" class="v3info"></div></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="panel p-tel">
+    <h2>Object Metric Telemetry &amp; System Performance</h2>
+    <div class="tablewrap">
+      <table id="tbl"><thead><tr><th>Obstacle</th><th>Class</th><th>Width</th><th>Height</th><th>Distance</th><th>Bearing</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="foot">* floor contact is below the frame edge &rarr; distance is approximate</div>
+    <div class="perf">
+      <span>FPS: <b id="pFps">0</b></span><span>Latency: <b id="pLat">0 ms</b></span>
+      <span>Detector: <b id="pDet">&ndash;</b></span><span>Depth: <b id="pDep">&ndash;</b></span>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer hidden">
+  <div class="dhead"><b>Settings</b><button id="btnClose" class="btn sm">&times;</button></div>
+
+  <h3>Camera source</h3>
+  <label class="row">Source
+    <select id="srcSelect">
+      <option value="demo">Demo (synthetic corridor)</option>
+      <option value="browser">Phone browser (/phone page)</option>
+      <option value="0">Local webcam 0</option>
+      <option value="custom">IP / RTSP / MJPEG / file&hellip;</option>
+    </select></label>
+  <label class="row" id="rowCustom">URL / path <input id="srcCustom" placeholder="http://192.168.1.5:8080/video"></label>
+  <button id="btnSource" class="btn">Apply source</button>
+  <p class="hint" id="phoneHint"></p>
+
+  <h3>Goal (camera frame, metres)</h3>
+  <label class="row">X (right +) <input id="goalX" type="number" step="0.5"></label>
+  <label class="row">Z (forward) <input id="goalZ" type="number" step="0.5"></label>
+
+  <h3>Safety distances</h3>
+  <label class="row">Stop <input data-cfg="stop_dist_m" type="number" step="0.1"></label>
+  <label class="row">Blocked (safety) <input data-cfg="safety_dist_m" type="number" step="0.1"></label>
+  <label class="row">Warning <input data-cfg="warn_dist_m" type="number" step="0.1"></label>
+  <label class="row">Vehicle width <input data-cfg="vehicle_width_m" type="number" step="0.05"></label>
+  <label class="row">Max climb height <input data-cfg="climb_max_height_m" type="number" step="0.05"></label>
+  <label class="row">Detection conf <input data-cfg="conf_thres" type="number" step="0.05" min="0.05" max="0.95"></label>
+
+  <h3>Camera calibration</h3>
+  <label class="row">Horizontal FOV (&deg;) <input data-cfg="hfov_deg" type="number" step="1"></label>
+  <label class="row">Focal length fx (px, 0=auto) <input data-cfg="fx_px" type="number" step="1"></label>
+  <label class="row">Camera height (m) <input data-cfg="cam_height_m" type="number" step="0.05"></label>
+  <label class="row">Depth scale <input data-cfg="depth_scale" type="number" step="0.01"></label>
+  <label class="row">Depth shift (m) <input data-cfg="depth_shift" type="number" step="0.05"></label>
+  <div class="calib">
+    <b>Calibrate from a known distance</b>
+    <label class="row">Obstacle <select id="calObs"></select></label>
+    <label class="row">True distance (m) <input id="calDist" type="number" step="0.1" value="2.0"></label>
+    <div><button id="btnCal" class="btn">Set depth scale</button> <button id="btnCalReset" class="btn">Reset</button></div>
+    <p class="hint" id="calMsg"></p>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__noThree=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="window.__noThree=1"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
